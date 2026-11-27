@@ -1,0 +1,27 @@
+services:
+  alerts-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.alerts
+    network_mode: host
+    command: python -m uvicorn app.integration:app --host 127.0.0.1 --port 8000
+    environment:
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Falta la contraseña de RabbitMQ en .env}
+      HEALTHCHECKS_WEBHOOK_TOKEN: ${HEALTHCHECKS_WEBHOOK_TOKEN:?Falta el token del webhook}
+
+  alerts-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.alerts
+    network_mode: host
+    user: "${ALERTS_UID:-1000}:${ALERTS_GID:-1000}"
+    command: python -m app.consumer
+    environment:
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Falta la contraseña de RabbitMQ en .env}
+      ALERT_WEBHOOK_URL: http://127.0.0.1:9000/alerts
+      ALERTS_EMAIL_TO: diego@example.test
+      ALERTS_SMTP_HOST: 127.0.0.1
+      ALERTS_SMTP_PORT: "1025"
+      ALERTS_DB_PATH: /srv/alerts/data/alerts.sqlite3
+    volumes:
+      - ./data:/srv/alerts/data
