@@ -1,0 +1,4 @@
+services:
+  checks-svc:
+    environment:
+      HEALTHCHECKS_SECRET_KEY: ${HEALTHCHECKS_SECRET_KEY:?Falta el secreto de Healthchecks}
