@@ -1,0 +1,59 @@
+services:
+  auth-svc:
+    build: ../cna/services/auth-svc
+    environment:
+      JWT_SECRET: "examen-ci-signing-key-only-for-tests-2026"
+      AUTH_READER_SECRET: "reader-test"
+      AUTH_EDITOR_SECRET: "editor-test"
+      AUTH_ADMIN_SECRET: "admin-test"
+      AUTH_DB_PATH: /srv/auth/data/auth.sqlite3
+    command:
+      - sh
+      - -c
+      - |
+        python -m scripts.seed_clients &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8003
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8003/healthz')"
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  checks-svc:
+    build: ../cna/services/auth-svc
+    volumes:
+      - ./stubs/main.py:/srv/auth/stub.py:ro
+    command: uvicorn stub:app --host 0.0.0.0 --port 8001
+
+  ping-svc:
+    build: ../cna/services/auth-svc
+    volumes:
+      - ./stubs/main.py:/srv/auth/stub.py:ro
+    command: uvicorn stub:app --host 0.0.0.0 --port 8002
+
+  monolith:
+    build: ../cna/services/auth-svc
+    volumes:
+      - ./stubs/main.py:/srv/auth/stub.py:ro
+    command: uvicorn stub:app --host 0.0.0.0 --port 8000
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:9443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../cna/deploy/tls:/etc/nginx/tls:ro
+    depends_on:
+      auth-svc:
+        condition: service_healthy
+      checks-svc:
+        condition: service_started
+      ping-svc:
+        condition: service_started
+      monolith:
+        condition: service_started

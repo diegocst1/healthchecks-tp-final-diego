@@ -1,0 +1,43 @@
+name: Examen Final CNA
+
+on:
+  push:
+    branches:
+      - Primer-Final-CNA
+  workflow_dispatch:
+
+jobs:
+  verificacion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ejecutar pruebas unitarias y de contrato
+        run: make examen-test
+
+      - name: Ejecutar pruebas E2E
+        if: always()
+        run: make examen-e2e
+
+      - name: Generar verificacion de requisitos
+        if: always()
+        run: python3 examen/generar_resultados.py
+
+      - name: Publicar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-examen
+          path: resultados/
+          if-no-files-found: error
+
+      - name: Limpiar contenedores
+        if: always()
+        run: make examen-down
