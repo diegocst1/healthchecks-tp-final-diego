@@ -1,0 +1,29 @@
+services:
+  auth-svc:
+    build: ../services/auth-svc
+    image: auth-svc:1.0.0
+    container_name: auth-svc
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requerido}
+      AUTH_DB_PATH: /srv/auth/data/auth.sqlite3
+      AUTH_READER_SECRET: ${AUTH_READER_SECRET:?Secret requerido}
+      AUTH_EDITOR_SECRET: ${AUTH_EDITOR_SECRET:?Secret requerido}
+      AUTH_ADMIN_SECRET: ${AUTH_ADMIN_SECRET:?Secret requerido}
+    volumes:
+      - auth_data:/srv/auth/data
+    expose:
+      - "8003"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8003/healthz')"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  auth_data:

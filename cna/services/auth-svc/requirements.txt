@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+PyJWT
+bcrypt
+prometheus-client
+pytest
+httpx
