@@ -1,0 +1,4 @@
+{"timestamp": "2026-12-03T02:24:43.192058+00:00", "service": "auth-svc", "result": "issued", "client_id": "reader", "jti": "005053fa-050f-4234-b711-ba7fccfbf5c1"}
+{"timestamp": "2026-12-03T02:24:43.334864+00:00", "service": "auth-svc", "result": "authorized", "client_id": "reader", "jti": "005053fa-050f-4234-b711-ba7fccfbf5c1"}
+{"timestamp": "2026-12-03T02:24:43.419271+00:00", "service": "auth-svc", "result": "authorized", "client_id": "reader", "jti": "005053fa-050f-4234-b711-ba7fccfbf5c1"}
+{"timestamp": "2026-12-03T02:24:43.434021+00:00", "service": "auth-svc", "result": "revoked", "client_id": "reader", "jti": "005053fa-050f-4234-b711-ba7fccfbf5c1"}

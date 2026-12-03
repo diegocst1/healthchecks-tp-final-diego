@@ -1,0 +1,42 @@
+sequenceDiagram
+    participant C as Cliente
+    participant G as Nginx
+    participant A as auth-svc
+    participant D as SQLite
+    participant S as checks-svc
+
+    C->>G: POST /v2/auth/token
+    G->>A: client_id + client_secret
+    A->>D: Consultar cliente
+    D-->>A: Hash bcrypt y scopes
+    Note over A: Verificar secreto y firmar JWT
+    A-->>G: JWT (900 segundos)
+    G-->>C: HTTP 200 + JWT
+
+    C->>G: GET /v2/checks/ + JWT + API Key
+    G->>A: Validar JWT y scope checks:read
+    A->>D: Consultar jti revocado
+    D-->>A: No revocado
+    A-->>G: HTTP 204
+    G->>S: Consultar checks
+    S-->>G: HTTP 200
+    G-->>C: HTTP 200
+
+    C->>G: POST /v2/auth/revoke + JWT + jti
+    G->>A: Validar JWT
+    A->>D: Consultar revocacion
+    D-->>A: No revocado
+    A-->>G: HTTP 204
+    G->>A: Solicitar revocacion
+    A->>D: Registrar jti revocado
+    D-->>A: Confirmacion
+    A-->>G: HTTP 200
+    G-->>C: HTTP 200
+
+    C->>G: GET /v2/checks/ + JWT revocado
+    G->>A: Validar JWT
+    A->>D: Consultar jti revocado
+    D-->>A: Token revocado
+    A-->>G: HTTP 401
+    G-->>C: HTTP 401 + WWW-Authenticate
+    Note over G,S: No se invoca checks-svc

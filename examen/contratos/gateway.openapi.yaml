@@ -1,0 +1,1661 @@
+openapi: 3.1.0
+info:
+  title: Healthchecks - Gateway JWT
+  version: 1.0.0
+  description: Contrato del examen final CNA, variante C. Autenticacion JWT centralizada,
+    autorizacion por scopes y politica fail-closed.
+servers:
+- url: https://localhost:8443
+  description: Entorno integrado
+- url: https://localhost:9443
+  description: Entorno CI
+security:
+- BearerAuth: []
+paths:
+  /v2/auth/token:
+    post:
+      tags:
+      - auth
+      summary: Obtener JWT mediante credenciales de cliente
+      operationId: issueToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientCredentials'
+      responses:
+        '200':
+          description: JWT emitido correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '422':
+          description: Credenciales con formato invalido
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /v2/auth/revoke:
+    post:
+      tags:
+      - auth
+      summary: Revocar el JWT utilizado por el cliente
+      operationId: revokeToken
+      security:
+      - BearerAuth: []
+      x-required-scopes: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeRequest'
+      responses:
+        '200':
+          description: Token revocado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: revoked
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '403':
+          description: No se permite revocar otro token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                detail: cannot_revoke_other_token
+        '422':
+          description: Solicitud invalida
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /v2/checks/:
+    get:
+      summary: Api List Checks
+      operationId: api_list_checks_api_v3_checks__get
+      parameters:
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+          title: Tag
+      - name: slug
+        in: query
+        required: false
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:read
+    post:
+      summary: Api Create Check
+      operationId: api_create_check_api_v3_checks__post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '200':
+          description: Check existente encontrado mediante unique
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+  /v2/checks/{code}:
+    get:
+      summary: Api Get Check
+      operationId: api_get_check_api_v3_checks__code__get
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:read
+    post:
+      summary: Api Update Check Post
+      operationId: api_update_check_post_api_v3_checks__code__post
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+    put:
+      summary: Api Update Check Put
+      operationId: api_update_check_put_api_v3_checks__code__put
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+    delete:
+      summary: Api Delete Check
+      operationId: api_delete_check_api_v3_checks__code__delete
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:delete
+  /v2/ping/{code}:
+    parameters:
+    - $ref: '#/components/parameters/Code'
+    - $ref: '#/components/parameters/Rid'
+    - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: pingSuccessGet
+      tags:
+      - ping
+      summary: Registra un ping de éxito
+      responses: &id001
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Auth-svc no disponible o error de PostgreSQL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                detail: auth_service_unavailable
+            text/html:
+              schema:
+                type: string
+              example: service unavailable
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    head:
+      operationId: pingSuccessHead
+      tags:
+      - ping
+      summary: Igual que GET, sin cuerpo en la respuesta
+      responses: *id001
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    post:
+      operationId: pingSuccessPost
+      tags:
+      - ping
+      summary: Ping de éxito con cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id001
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    put:
+      operationId: pingSuccessPut
+      tags:
+      - ping
+      summary: Ping de éxito con cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id001
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    options:
+      operationId: pingSuccessOptions
+      tags:
+      - ping
+      summary: Preflight CORS
+      responses: *id001
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+  /v2/ping/{code}/{suffix}:
+    parameters:
+    - $ref: '#/components/parameters/Code'
+    - $ref: '#/components/parameters/Suffix'
+    - $ref: '#/components/parameters/Rid'
+    - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: pingSuffixGet
+      tags:
+      - ping
+      summary: Ping con acción (start, fail, log) o código de salida (0-255)
+      description: '`start`, `fail` y `log` seleccionan la acción. Un entero 0-255
+        es el
+
+        exit status; un valor > 0 se registra como `fail`. Un valor > 255 devuelve
+        400.
+
+        Las variantes con barra final (`/ping/{code}/` y `/ping/{code}/{suffix}/`)
+
+        se comportan igual.
+
+        '
+      responses: &id002
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Auth-svc no disponible o error de PostgreSQL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                detail: auth_service_unavailable
+            text/html:
+              schema:
+                type: string
+              example: service unavailable
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    head:
+      operationId: pingSuffixHead
+      tags:
+      - ping
+      summary: Igual que GET, sin cuerpo en la respuesta
+      responses: *id002
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    post:
+      operationId: pingSuffixPost
+      tags:
+      - ping
+      summary: Ping con acción y cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id002
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    put:
+      operationId: pingSuffixPut
+      tags:
+      - ping
+      summary: Ping con acción y cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id002
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    options:
+      operationId: pingSuffixOptions
+      tags:
+      - ping
+      summary: Preflight CORS
+      responses: *id002
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+  /api/v3/checks/:
+    get:
+      summary: Api List Checks
+      operationId: api_list_checks_api_v3_checks__getLegacy
+      parameters:
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+          title: Tag
+      - name: slug
+        in: query
+        required: false
+        schema:
+          type: string
+          title: Slug
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:read
+      description: 'Ruta original protegida por JWT. '
+    post:
+      summary: Api Create Check
+      operationId: api_create_check_api_v3_checks__postLegacy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '200':
+          description: Check existente encontrado mediante unique
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+      description: 'Ruta original protegida por JWT. '
+  /api/v3/checks/{code}:
+    get:
+      summary: Api Get Check
+      operationId: api_get_check_api_v3_checks__code__getLegacy
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:read
+      description: 'Ruta original protegida por JWT. '
+    post:
+      summary: Api Update Check Post
+      operationId: api_update_check_post_api_v3_checks__code__postLegacy
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+      description: 'Ruta original protegida por JWT. '
+    put:
+      summary: Api Update Check Put
+      operationId: api_update_check_put_api_v3_checks__code__putLegacy
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:write
+      description: 'Ruta original protegida por JWT. '
+    delete:
+      summary: Api Delete Check
+      operationId: api_delete_check_api_v3_checks__code__deleteLegacy
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+        '401':
+          description: JWT invalido o API Key de proyecto ausente o incorrecta. WWW-Authenticate
+            se devuelve en los rechazos JWT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              examples:
+                jwt:
+                  value:
+                    detail: invalid_token
+                api_key_missing:
+                  value:
+                    detail: missing api key
+                api_key_wrong:
+                  value:
+                    detail: wrong api key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+        '404':
+          description: Check inexistente
+      tags:
+      - checks
+      security:
+      - BearerAuth: []
+        ApiKeyAuth: []
+      x-required-scopes:
+      - checks:delete
+      description: 'Ruta original protegida por JWT. '
+  /ping/{code}:
+    parameters:
+    - $ref: '#/components/parameters/Code'
+    - $ref: '#/components/parameters/Rid'
+    - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: pingSuccessGetLegacy
+      tags:
+      - ping
+      summary: Registra un ping de éxito
+      responses: &id003
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Auth-svc no disponible o error de PostgreSQL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                detail: auth_service_unavailable
+            text/html:
+              schema:
+                type: string
+              example: service unavailable
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    head:
+      operationId: pingSuccessHeadLegacy
+      tags:
+      - ping
+      summary: Igual que GET, sin cuerpo en la respuesta
+      responses: *id003
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    post:
+      operationId: pingSuccessPostLegacy
+      tags:
+      - ping
+      summary: Ping de éxito con cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id003
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    put:
+      operationId: pingSuccessPutLegacy
+      tags:
+      - ping
+      summary: Ping de éxito con cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id003
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    options:
+      operationId: pingSuccessOptionsLegacy
+      tags:
+      - ping
+      summary: Preflight CORS
+      responses: *id003
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+  /ping/{code}/{suffix}:
+    parameters:
+    - $ref: '#/components/parameters/Code'
+    - $ref: '#/components/parameters/Suffix'
+    - $ref: '#/components/parameters/Rid'
+    - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: pingSuffixGetLegacy
+      tags:
+      - ping
+      summary: Ping con acción (start, fail, log) o código de salida (0-255)
+      description: 'Ruta original protegida por JWT. `start`, `fail` y `log` seleccionan
+        la acción. Un entero 0-255 es el
+
+        exit status; un valor > 0 se registra como `fail`. Un valor > 255 devuelve
+        400.
+
+        Las variantes con barra final (`/ping/{code}/` y `/ping/{code}/{suffix}/`)
+
+        se comportan igual.
+
+        '
+      responses: &id004
+        '200':
+          $ref: '#/components/responses/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Auth-svc no disponible o error de PostgreSQL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthError'
+              example:
+                detail: auth_service_unavailable
+            text/html:
+              schema:
+                type: string
+              example: service unavailable
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+    head:
+      operationId: pingSuffixHeadLegacy
+      tags:
+      - ping
+      summary: Igual que GET, sin cuerpo en la respuesta
+      responses: *id004
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    post:
+      operationId: pingSuffixPostLegacy
+      tags:
+      - ping
+      summary: Ping con acción y cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id004
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    put:
+      operationId: pingSuffixPutLegacy
+      tags:
+      - ping
+      summary: Ping con acción y cuerpo opcional
+      requestBody:
+        $ref: '#/components/requestBodies/PingBody'
+      responses: *id004
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+    options:
+      operationId: pingSuffixOptionsLegacy
+      tags:
+      - ping
+      summary: Preflight CORS
+      responses: *id004
+      security:
+      - BearerAuth: []
+      x-required-scopes:
+      - ping:write
+      description: 'Ruta original protegida por JWT. '
+  /auth/metrics:
+    get:
+      tags:
+      - observability
+      summary: Metricas Prometheus de autenticacion
+      operationId: authMetrics
+      security: []
+      responses:
+        '200':
+          description: auth_requests_total y auth_tokens_issued_total
+          content:
+            text/plain:
+              schema:
+                type: string
+        '426':
+          $ref: '#/components/responses/HttpsRequired'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT HS256 con vigencia de 900 segundos.
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Clave de API del proyecto, de 32 caracteres, validada contra accounts_project.api_key
+  schemas:
+    CheckIn:
+      properties:
+        name:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Name
+          default: ''
+        tags:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tags
+          default: ''
+        desc:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Desc
+          default: ''
+        timeout:
+          anyOf:
+          - type: integer
+            maximum: 31536000.0
+            minimum: 60.0
+          - type: 'null'
+          title: Timeout
+          default: 86400
+        grace:
+          anyOf:
+          - type: integer
+            maximum: 31536000.0
+            minimum: 60.0
+          - type: 'null'
+          title: Grace
+          default: 3600
+        schedule:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Schedule
+        tz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tz
+          default: UTC
+        manual_resume:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Manual Resume
+          default: false
+        methods:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Methods
+          default: ''
+        channels:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channels
+        unique:
+          anyOf:
+          - items: {}
+            type: array
+          - type: 'null'
+          title: Unique
+        start_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Kw
+          default: ''
+        success_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Success Kw
+          default: ''
+        failure_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failure Kw
+          default: ''
+        filter_subject:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Filter Subject
+          default: false
+        filter_body:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Filter Body
+          default: false
+      type: object
+      title: CheckIn
+    CheckUpdate:
+      properties:
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        tags:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tags
+        desc:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Desc
+        timeout:
+          anyOf:
+          - type: integer
+            maximum: 31536000.0
+            minimum: 60.0
+          - type: 'null'
+          title: Timeout
+        grace:
+          anyOf:
+          - type: integer
+            maximum: 31536000.0
+            minimum: 60.0
+          - type: 'null'
+          title: Grace
+        schedule:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Schedule
+        tz:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tz
+        manual_resume:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Manual Resume
+        methods:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Methods
+        channels:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channels
+        start_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Start Kw
+        success_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Success Kw
+        failure_kw:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failure Kw
+        filter_subject:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Filter Subject
+        filter_body:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Filter Body
+      type: object
+      title: CheckUpdate
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    Status:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - ready
+    ClientCredentials:
+      type: object
+      required:
+      - client_id
+      - client_secret
+      properties:
+        client_id:
+          type: string
+        client_secret:
+          type: string
+          format: password
+          writeOnly: true
+    TokenResponse:
+      type: object
+      required:
+      - access_token
+      - token_type
+      - expires_in
+      - scope
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          const: Bearer
+        expires_in:
+          type: integer
+          const: 900
+        scope:
+          type: string
+    RevokeRequest:
+      type: object
+      required:
+      - jti
+      properties:
+        jti:
+          type: string
+          format: uuid
+    AuthError:
+      type: object
+      required:
+      - detail
+      properties:
+        detail:
+          type: string
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      description: UUID del check (api_check.code).
+      schema:
+        type: string
+        format: uuid
+      example: 08e27489-57e1-477c-8017-77d358d36de1
+    Suffix:
+      name: suffix
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^(start|fail|log|[0-9]+)$
+      examples:
+        start:
+          value: start
+        fail:
+          value: fail
+        exit2:
+          value: '2'
+    Rid:
+      name: rid
+      in: query
+      required: false
+      description: UUID que correlaciona un `start` con su ping de fin (calcula duración).
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Se propaga y se devuelve; si falta o es inválido, el servicio genera
+        uno.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9._-]{1,100}$
+  headers:
+    X-Request-ID:
+      description: Identificador de correlación de la petición.
+      schema:
+        type: string
+    Ping-Body-Limit:
+      description: Tamaño máximo del cuerpo almacenado, en bytes (PING_BODY_LIMIT).
+      schema:
+        type: string
+    Cache-Control:
+      schema:
+        type: string
+    Access-Control-Allow-Origin:
+      schema:
+        type: string
+  requestBodies:
+    PingBody:
+      required: false
+      description: Cuerpo libre; se trunca a PING_BODY_LIMIT bytes (por defecto 10000).
+      content:
+        text/plain:
+          schema:
+            type: string
+          examples:
+            log:
+              value: backup finished in 12s
+  responses:
+    Ok:
+      description: Ping registrado
+      headers: &id005
+        X-Request-ID:
+          $ref: '#/components/headers/X-Request-ID'
+        Ping-Body-Limit:
+          $ref: '#/components/headers/Ping-Body-Limit'
+        Cache-Control:
+          $ref: '#/components/headers/Cache-Control'
+        Access-Control-Allow-Origin:
+          $ref: '#/components/headers/Access-Control-Allow-Origin'
+      content:
+        text/html:
+          schema:
+            type: string
+            const: OK
+          examples:
+            ok:
+              value: OK
+    BadRequest:
+      description: '`rid` inválido o exit status mayor que 255'
+      headers: *id005
+      content:
+        text/html:
+          schema:
+            type: string
+            const: invalid url format
+          examples:
+            bad:
+              value: invalid url format
+    NotFound:
+      description: UUID inválido, sufijo inválido o check inexistente
+      headers: *id005
+      content:
+        text/html:
+          schema:
+            type: string
+            const: not found
+          examples:
+            nf:
+              value: not found
+    Unavailable:
+      description: Error de base de datos
+      headers: *id005
+      content:
+        text/html:
+          schema:
+            type: string
+            const: service unavailable
+          examples:
+            down:
+              value: service unavailable
+    InvalidToken:
+      description: Token ausente, invalido, expirado o revocado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+          example:
+            detail: invalid_token
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+    InsufficientScope:
+      description: Permisos insuficientes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+          example:
+            detail: insufficient_scope
+    AuthUnavailable:
+      description: Servicio de autenticacion no disponible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+          example:
+            detail: auth_service_unavailable
+    HttpsRequired:
+      description: La operacion requiere HTTPS
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthError'
+          example:
+            detail: https_required

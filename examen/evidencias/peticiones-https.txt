@@ -1,0 +1,164 @@
+arqweb
+healthchecks
+2026-12-03T02:23:05+00:00
+
+=== 01 - Healthcheck ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 18
+Connection: keep-alive
+
+{"status":"alive"}
+
+=== 02 - Sin JWT ===
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+www-authenticate: Bearer
+WWW-Authenticate: Bearer
+
+{"detail":"invalid_token"}
+
+=== 03 - JWT invalido ===
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+www-authenticate: Bearer
+WWW-Authenticate: Bearer
+
+{"detail":"invalid_token"}
+
+=== 04 - Reader autorizado ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 911
+Connection: keep-alive
+x-request-id: f73b5899f98d75574e021f7b350c72ac
+
+{"checks":[{"name":"My First Check","slug":"my-first-check","tags":"","desc":"","grace":3600,"n_pings":24,"status":"up","started":false,"last_ping":"2026-11-27T07:48:16+00:00","next_ping":"2026-11-28T07:48:16+00:00","manual_resume":false,"methods":"","subject":"","subject_fail":"","start_kw":"","success_kw":"","failure_kw":"","filter_subject":false,"filter_body":false,"filter_http_body":false,"filter_default_fail":false,"badge_url":"[REDACTADO]","uuid":"[REDACTADO]","ping_url":"[REDACTADO]","update_url":"[REDACTADO]","pause_url":"[REDACTADO]","resume_url":"[REDACTADO]","channels":"","timeout":86400}]}
+
+=== 05 - Reader sin permiso de escritura ===
+HTTP/1.1 403 Forbidden
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 31
+Connection: keep-alive
+
+{"detail":"insufficient_scope"}
+
+=== 06 - Editor autorizado ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 911
+Connection: keep-alive
+x-request-id: f5054d22b4fedae551fb509f1ab33929
+
+{"checks":[{"name":"My First Check","slug":"my-first-check","tags":"","desc":"","grace":3600,"n_pings":24,"status":"up","started":false,"last_ping":"2026-11-27T07:48:16+00:00","next_ping":"2026-11-28T07:48:16+00:00","manual_resume":false,"methods":"","subject":"","subject_fail":"","start_kw":"","success_kw":"","failure_kw":"","filter_subject":false,"filter_body":false,"filter_http_body":false,"filter_default_fail":false,"badge_url":"[REDACTADO]","uuid":"[REDACTADO]","ping_url":"[REDACTADO]","update_url":"[REDACTADO]","pause_url":"[REDACTADO]","resume_url":"[REDACTADO]","channels":"","timeout":86400}]}
+
+=== 07 - Editor sin permiso de eliminacion ===
+HTTP/1.1 403 Forbidden
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 31
+Connection: keep-alive
+
+{"detail":"insufficient_scope"}
+
+=== 08 - Admin autorizado ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 911
+Connection: keep-alive
+x-request-id: 649773f4384249b473c364c6514a14ec
+
+{"checks":[{"name":"My First Check","slug":"my-first-check","tags":"","desc":"","grace":3600,"n_pings":24,"status":"up","started":false,"last_ping":"2026-11-27T07:48:16+00:00","next_ping":"2026-11-28T07:48:16+00:00","manual_resume":false,"methods":"","subject":"","subject_fail":"","start_kw":"","success_kw":"","failure_kw":"","filter_subject":false,"filter_body":false,"filter_http_body":false,"filter_default_fail":false,"badge_url":"[REDACTADO]","uuid":"[REDACTADO]","ping_url":"[REDACTADO]","update_url":"[REDACTADO]","pause_url":"[REDACTADO]","resume_url":"[REDACTADO]","channels":"","timeout":86400}]}
+
+=== 09 - Metricas ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: text/plain; version=1.0.0; charset=utf-8
+Content-Length: 2802
+Connection: keep-alive
+
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 393.0
+python_gc_objects_collected_total{generation="1"} 39.0
+python_gc_objects_collected_total{generation="2"} 0.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 123.0
+python_gc_collections_total{generation="1"} 11.0
+python_gc_collections_total{generation="2"} 1.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="12",patchlevel="16",version="3.12.16"} 1.0
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 1.38579968e+08
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 2.3486464e+07
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.79625930647e+09
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 19.18
+# HELP process_open_fds Number of open file descriptors.
+# TYPE process_open_fds gauge
+process_open_fds 9.0
+# HELP process_max_fds Maximum number of open file descriptors.
+# TYPE process_max_fds gauge
+process_max_fds 1024.0
+# HELP auth_requests_total Authentication and authorization decisions
+# TYPE auth_requests_total counter
+auth_requests_total{result="unauthorized"} 5.0
+auth_requests_total{result="issued"} 4.0
+auth_requests_total{result="authorized"} 5.0
+auth_requests_total{result="forbidden"} 2.0
+# HELP auth_requests_created Authentication and authorization decisions
+# TYPE auth_requests_created gauge
+auth_requests_created{result="unauthorized"} 1.7962594806446676e+09
+auth_requests_created{result="issued"} 1.796260774795158e+09
+auth_requests_created{result="authorized"} 1.7962607748244987e+09
+auth_requests_created{result="forbidden"} 1.796264585704747e+09
+# HELP auth_tokens_issued_total JWT tokens issued
+# TYPE auth_tokens_issued_total counter
+auth_tokens_issued_total 4.0
+# HELP auth_tokens_issued_created JWT tokens issued
+# TYPE auth_tokens_issued_created gauge
+auth_tokens_issued_created 1.7962593095243084e+09
+
+
+=== 10 - Reader sin permiso de ping ===
+HTTP/1.1 403 Forbidden
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:23:05 GMT
+Content-Type: application/json
+Content-Length: 31
+Connection: keep-alive
+
+{"detail":"insufficient_scope"}

@@ -1,0 +1,20 @@
+
+=== CON-JWT ===
+Peticiones: 100
+Codigos HTTP: {'200': 100}
+Minimo: 25.79 ms
+Maximo: 96.74 ms
+Promedio: 40.63 ms
+p95: 71.14 ms
+
+=== SIN-JWT ===
+Peticiones: 100
+Codigos HTTP: {'200': 100}
+Minimo: 22.51 ms
+Maximo: 112.88 ms
+Promedio: 37.79 ms
+p95: 76.91 ms
+
+=== COMPARACION ===
+Diferencia p95: -5.77 ms
+Variacion: -7.50%

@@ -1,0 +1,29 @@
+Usuario: arqweb@healthchecks
+2026-12-03T02:24:43+00:00
+client_id: reader
+jti: 005053fa-050f-4234-b711-ba7fccfbf5c1
+
+=== Antes de revocar ===
+HTTP: 200
+
+=== Revocacion ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:24:43 GMT
+Content-Type: application/json
+Content-Length: 20
+Connection: keep-alive
+
+{"status":"revoked"}
+=== Despues de revocar ===
+HTTP/1.1 401 Unauthorized
+Server: nginx/1.27.5
+Date: Thu, 03 Dec 2026 02:24:43 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+www-authenticate: Bearer
+WWW-Authenticate: Bearer
+
+{"detail":"invalid_token"}
+Tiempo total: 140 ms
