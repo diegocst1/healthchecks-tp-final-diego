@@ -1,4 +1,21 @@
 services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: healthchecks
+      POSTGRES_USER: healthchecks
+      POSTGRES_PASSWORD: examen-test-password
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U healthchecks -d healthchecks
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   auth-svc:
     build: ../cna/services/auth-svc
     environment:
@@ -24,16 +41,50 @@ services:
       retries: 15
 
   checks-svc:
-    build: ../cna/services/auth-svc
-    volumes:
-      - ./stubs/main.py:/srv/auth/stub.py:ro
-    command: uvicorn stub:app --host 0.0.0.0 --port 8001
+    build: ../cna/services/checks-svc
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: healthchecks
+      DB_USER: healthchecks
+      DB_PASSWORD: examen-test-password
+      PORT: 8001
+      SERVICE_NAME: checks-svc
+      LOG_LEVEL: INFO
+      SITE_ROOT: https://localhost:9443
+      PING_ENDPOINT: https://localhost:9443/v2/ping
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/readyz')"
+      interval: 3s
+      timeout: 5s
+      retries: 15
 
   ping-svc:
-    build: ../cna/services/auth-svc
-    volumes:
-      - ./stubs/main.py:/srv/auth/stub.py:ro
-    command: uvicorn stub:app --host 0.0.0.0 --port 8002
+    build: ../cna/services/ping-svc
+    environment:
+      DATABASE_URL: postgresql://healthchecks:examen-test-password@postgres:5432/healthchecks
+      HOST: 0.0.0.0
+      PORT: 8002
+      WEB_CONCURRENCY: 1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8002/readyz')"
+      interval: 3s
+      timeout: 5s
+      retries: 15
 
   monolith:
     build: ../cna/services/auth-svc
@@ -52,8 +103,11 @@ services:
       auth-svc:
         condition: service_healthy
       checks-svc:
-        condition: service_started
+        condition: service_healthy
       ping-svc:
-        condition: service_started
+        condition: service_healthy
       monolith:
         condition: service_started
+
+volumes:
+  postgres_data:

@@ -11,7 +11,7 @@ import pytest
 
 BASE = "https://localhost:9443"
 SECRET = "examen-ci-signing-key-only-for-tests-2026"
-API_KEY = "test-api-key"
+API_KEY = "0123456789abcdef0123456789abcdef"
 
 COMPOSE = [
     "docker", "compose",
@@ -155,7 +155,7 @@ def test_t3_auth_service_failure(client):
         for path in [
             "/v2/checks/",
             "/api/v3/checks/",
-            "/v2/ping/test",
+            "/v2/ping/22222222-2222-4222-8222-222222222222",
             "/v2/unknown"
         ]:
             r = client.get(
@@ -222,7 +222,7 @@ def test_t4_scopes_and_revocation(client):
     assert r.status_code == 201
 
     r = client.get(
-        "/v2/ping/test",
+        "/v2/ping/22222222-2222-4222-8222-222222222222",
         headers=headers(admin)
     )
 
@@ -310,3 +310,174 @@ def test_json_logs(client):
     print("Logs JSON verificados correctamente")
     print("client_id:", payload["sub"])
     print("jti:", payload["jti"])
+
+
+def query_db(sql):
+    return subprocess.check_output(
+        COMPOSE + [
+            "exec", "-T", "postgres",
+            "psql",
+            "-U", "healthchecks",
+            "-d", "healthchecks",
+            "-t", "-A",
+            "-v", "ON_ERROR_STOP=1",
+            "-c", sql
+        ],
+        text=True
+    ).strip()
+
+
+def test_database_persistence(client):
+    reader = get_token(client, "reader")
+    editor = get_token(client, "editor")
+    admin = get_token(client, "admin")
+
+    check_code = "22222222-2222-4222-8222-222222222222"
+
+    checks_before = int(query_db(
+        "SELECT COUNT(*) FROM api_check"
+    ))
+
+    pings_before = int(query_db(
+        "SELECT COUNT(*) FROM api_ping"
+    ))
+
+    # Reader no puede crear checks.
+    r = client.post(
+        "/v2/checks/",
+        headers=headers(reader),
+        json={"name": "No debe crearse"}
+    )
+
+    assert r.status_code == 403
+
+    assert int(query_db(
+        "SELECT COUNT(*) FROM api_check"
+    )) == checks_before
+
+    # Editor puede crear checks.
+    r = client.post(
+        "/v2/checks/",
+        headers=headers(editor),
+        json={"name": "Persistencia CI"}
+    )
+
+    assert r.status_code == 201, r.text
+
+    assert int(query_db(
+        "SELECT COUNT(*) FROM api_check"
+    )) == checks_before + 1
+
+    # Reader no puede enviar pings.
+    r = client.get(
+        f"/v2/ping/{check_code}",
+        headers=headers(reader)
+    )
+
+    assert r.status_code == 403
+
+    assert int(query_db(
+        "SELECT COUNT(*) FROM api_ping"
+    )) == pings_before
+
+    # Admin puede enviar pings.
+    r = client.get(
+        f"/v2/ping/{check_code}",
+        headers=headers(admin)
+    )
+
+    assert r.status_code == 200, r.text
+
+    assert int(query_db(
+        "SELECT COUNT(*) FROM api_ping"
+    )) == pings_before + 1
+
+    assert query_db(
+        "SELECT status FROM api_check "
+        f"WHERE code = '{check_code}'"
+    ) == "up"
+
+    print("Persistencia PostgreSQL verificada")
+    print("Operaciones no autorizadas sin cambios")
+    print("Operaciones autorizadas persistidas")
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "/v2/checks/"),
+        ("POST", "/v2/checks/"),
+        ("GET", "/v2/checks/22222222-2222-4222-8222-222222222222"),
+        ("PUT", "/v2/checks/22222222-2222-4222-8222-222222222222"),
+        ("DELETE", "/v2/checks/22222222-2222-4222-8222-222222222222"),
+        ("GET", "/v2/ping/22222222-2222-4222-8222-222222222222"),
+        ("POST", "/v2/ping/22222222-2222-4222-8222-222222222222"),
+        ("GET", "/api/v3/checks/"),
+        ("POST", "/api/v3/checks/"),
+        ("GET", "/ping/22222222-2222-4222-8222-222222222222"),
+        ("POST", "/v2/auth/revoke"),
+        ("GET", "/v2/unknown"),
+    ]
+)
+def test_protected_routes(client, method, path):
+    r = client.request(
+        method,
+        path,
+        headers=headers(),
+        json={} if method in ("POST", "PUT") else None
+    )
+
+    assert_unauthorized(r)
+
+    print(f"{method} {path}: HTTP {r.status_code}")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/v2",
+        "/v2/checks",
+        "/v2/ping",
+        "/api/v3/checks",
+        "/ping",
+    ]
+)
+def test_routes_without_trailing_slash(client, path):
+    r = client.get(path, headers=headers())
+
+    assert_unauthorized(r)
+    assert r.headers.get_list("www-authenticate") == ["Bearer"]
+
+
+def test_http_requires_tls():
+    script = """
+import urllib.request
+import urllib.error
+import json
+
+for path in [
+    "/v2/checks/",
+    "/v2/auth/token",
+    "/api/v3/checks/",
+    "/ping/test",
+]:
+    try:
+        urllib.request.urlopen("http://gateway" + path)
+        raise AssertionError("HTTP permitido: " + path)
+    except urllib.error.HTTPError as e:
+        assert e.code == 426
+        assert json.loads(e.read()) == {
+            "detail": "https_required"
+        }
+
+with urllib.request.urlopen("http://gateway/") as r:
+    assert r.status == 200
+"""
+
+    subprocess.run(
+        COMPOSE + [
+            "exec", "-T", "auth-svc",
+            "python", "-c", script
+        ],
+        check=True
+    )

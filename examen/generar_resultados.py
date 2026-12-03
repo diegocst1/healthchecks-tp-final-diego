@@ -37,7 +37,13 @@ requirements = {
         "test_modified_payload",
         "test_unsigned_token",
         "test_t1_valid_and_missing_token",
-        "test_t2_invalid_tokens"
+        "test_t2_invalid_tokens",
+        "test_http_requires_tls",
+        "test_routes_without_trailing_slash[/v2]",
+        "test_routes_without_trailing_slash[/v2/checks]",
+        "test_routes_without_trailing_slash[/v2/ping]",
+        "test_routes_without_trailing_slash[/api/v3/checks]",
+        "test_routes_without_trailing_slash[/ping]"
     ],
     "R3": [
         "test_t3_auth_service_failure"
@@ -45,6 +51,7 @@ requirements = {
     "R4": [
         "test_revocation",
         "test_t4_scopes_and_revocation",
+        "test_database_persistence",
         "test_scopes[reader-checks:read-204]",
         "test_scopes[reader-checks:write-403]",
         "test_scopes[editor-checks:write-204]",
